@@ -1,0 +1,10 @@
+SkillRing framework
+===================
+
+SkillRing is licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Large parts of this framework are derived from the Custom Skills Framework
+by Parapets (https://github.com/Exit-9B/CustomSkills, commit 8be7055f,
+v3.2.0), which is licensed under the MIT License. The original MIT license
+text is kept in LICENSE-CustomSkillsFramework-MIT.txt and applies to those
+parts as required by that license.

@@ -16,8 +16,11 @@ namespace CustomSkills::Ring
 	// vanilla camera points, so the menu looks like vanilla on each page. Q/E (SkillRing.ini) switch pages.
 	// Empty if turned off in SkillRing.ini or there are no custom trees.
 	// The custom trees keep their own menus too (Custom Skill Menu, ShowMenu globals).
+	// a_skillsJson: the group of an installed SKILLS.json (a mod that rebuilds the vanilla menu), or nullptr.
+	// With it, page 1 is that menu as the mod made it (own skydome), the other custom trees follow on pages.
 	[[nodiscard]] std::vector<std::shared_ptr<SkillGroup>> Build(
-		const util::istring_map<std::shared_ptr<SkillGroup>>& a_groups);
+		const util::istring_map<std::shared_ptr<SkillGroup>>& a_groups,
+		const std::shared_ptr<SkillGroup>& a_skillsJson);
 
 	// keys that switch pages (DirectX scan codes; gamepad as XInput button masks), from SkillRing.ini
 	struct PageKeys

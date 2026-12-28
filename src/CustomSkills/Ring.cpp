@@ -141,7 +141,8 @@ namespace CustomSkills::Ring
 		return g_keys;
 	}
 
-	std::vector<std::shared_ptr<SkillGroup>> Build(const util::istring_map<std::shared_ptr<SkillGroup>>& a_groups)
+	std::vector<std::shared_ptr<SkillGroup>> Build(const util::istring_map<std::shared_ptr<SkillGroup>>& a_groups,
+		const std::shared_ptr<SkillGroup>& a_skillsJson)
 	{
 		const auto settings = ReadSettings();
 		if (!settings.enabled) {
@@ -150,13 +151,24 @@ namespace CustomSkills::Ring
 		}
 
 		// every custom tree that can go into the normal skill menu, ordered by file key (stable)
+		// trees that an installed SKILLS.json already puts on page 1
+		std::vector<std::string> onFirstPage;
+		if (a_skillsJson) {
+			for (const auto& skill : a_skillsJson->Skills) {
+				if (skill && !skill->ID.empty())
+					onFirstPage.push_back(Lower(skill->ID));
+			}
+		}
+
 		std::vector<Tree> trees;
 		for (const auto& [key, group] : a_groups) {
-			if (!group)
+			if (!group || group == a_skillsJson)
 				continue;
 			for (const auto& skill : group->Skills) {
 				if (!skill)
 					continue;  // vanilla entry of a mixed group
+				if (!skill->ID.empty() && std::ranges::find(onFirstPage, Lower(skill->ID)) != onFirstPage.end())
+					continue;  // already on page 1 (SKILLS.json)
 				Tree t;
 				t.skill = skill;
 				t.perkPoints = group->PerkPoints;
@@ -181,20 +193,30 @@ namespace CustomSkills::Ring
 		}
 
 		if (trees.empty()) {
-			logger::info("Ring: no custom trees found, the normal skill menu stays vanilla"sv);
+			logger::info("Ring: no custom trees found, the normal skill menu stays {}"sv, a_skillsJson ? "as the SKILLS.json makes it" : "vanilla");
 			return {};
 		}
 
 		std::vector<std::shared_ptr<SkillGroup>> pages;
 
-		auto vanilla = NewPage("Skyrim");
-		for (const auto name : kVanillaOrder) {
-			vanilla->Skills.emplace_back(nullptr);
-			vanilla->ActorValues.push_back(util::ParseSkill(name).value_or(RE::ActorValue::kHealth));
-			vanilla->TreePerkPoints.push_back(nullptr);
+		if (a_skillsJson) {
+			// page 1 = the menu of the installed SKILLS.json, unchanged (its own skydome and tree count)
+			a_skillsJson->IsRing = true;
+			a_skillsJson->OwnSkydome = true;
+			a_skillsJson->PageName = "Skyrim";
+			a_skillsJson->TreePerkPoints.assign(a_skillsJson->Skills.size(), a_skillsJson->PerkPoints);
+			pages.push_back(a_skillsJson);
 		}
-		vanilla->LastSelectedTree = 15;  // open on the vanilla tree the game would show first
-		pages.push_back(vanilla);
+		else {
+			auto vanilla = NewPage("Skyrim");
+			for (const auto name : kVanillaOrder) {
+				vanilla->Skills.emplace_back(nullptr);
+				vanilla->ActorValues.push_back(util::ParseSkill(name).value_or(RE::ActorValue::kHealth));
+				vanilla->TreePerkPoints.push_back(nullptr);
+			}
+			vanilla->LastSelectedTree = 15;  // open on the vanilla tree the game would show first
+			pages.push_back(vanilla);
+		}
 
 		// a page holds at most the 18 trees of the vanilla skydome; a longer group goes on over several pages
 		const auto fill = [&](const std::string& a_name, auto&& a_take) {

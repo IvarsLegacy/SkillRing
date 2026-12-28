@@ -59,6 +59,9 @@ namespace CustomSkills
 		// SkillRing: the generated ring of the normal skill menu (vanilla and custom trees).
 		// TreePerkPoints[i] is the own perk point global of tree i, nullptr = the player's perk points.
 		bool IsRing = false;
+		// SkillRing: page 1 taken from an installed SKILLS.json (read at runtime from the user's own mod):
+		// keeps that file's skydome model and camera points, the ring layout is not applied
+		bool OwnSkydome = false;
 		std::vector<RE::TESGlobal*> TreePerkPoints;
 		// SkillRing: name of this page of the normal skill menu (vanilla page or a group of custom trees)
 		std::string PageName;

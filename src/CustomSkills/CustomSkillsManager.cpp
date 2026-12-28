@@ -55,15 +55,17 @@ namespace CustomSkills
 		// SkillRing: without an installed SKILLS.json the normal skill menu gets the ring of
 		// vanilla and custom trees. Built after the loop above, so skill ids keep pointing to
 		// their own groups (ShowMenu and OpenCustomSkillMenu still open a tree's own menu).
+		// An installed SKILLS.json (a mod that rebuilds the vanilla menu) becomes page 1 as it is.
 		_ringPages.clear();
-		if (_groupIds.find("SKILLS"s) == _groupIds.end()) {
-			_ringPages = Ring::Build(_groupIds);
+		if (const auto it = _groupIds.find("SKILLS"s); it == _groupIds.end()) {
+			_ringPages = Ring::Build(_groupIds, nullptr);
 			if (!_ringPages.empty()) {
 				_groupIds.emplace("SKILLS"s, _ringPages.front());
 			}
 		}
 		else {
-			logger::info("Ring: a SKILLS.json is installed, it is used instead of the generated ring"sv);
+			logger::info("Ring: a SKILLS.json is installed, it is page 1 of the normal skill menu"sv);
+			_ringPages = Ring::Build(_groupIds, it->second);
 		}
 
 		GlobalWatch::RebuildWatchList();

@@ -95,8 +95,10 @@ namespace CustomSkills
 			}
 			if (CustomSkillsManager::IsOurMenuMode() && CustomSkillsManager::_menuSkills->IsRing) {
 				const auto& page = CustomSkillsManager::_menuSkills;
-				const bool custom = std::ranges::any_of(page->Skills, [](const auto& sk) { return sk != nullptr; });
-				Ring::LayoutSkydome(root, CustomSkillsManager::GetCurrentSkillCount(), custom);
+				if (!page->OwnSkydome) {
+					const bool custom = std::ranges::any_of(page->Skills, [](const auto& sk) { return sk != nullptr; });
+					Ring::LayoutSkydome(root, CustomSkillsManager::GetCurrentSkillCount(), custom);
+				}
 				CustomSkillsManager::OnSkillMenuSetup(a_menu);
 			}
 			char name[32];

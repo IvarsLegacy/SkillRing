@@ -168,7 +168,7 @@ namespace CustomSkills
 
 	void CustomSkillsManager::OnSkillMenuSetup(RE::StatsMenu* a_menu)
 	{
-		if (!a_menu || a_menu == _labelMenu || _ringPages.size() < 2 || !IsOurMenuMode() || !_menuSkills->IsRing) {
+		if (!a_menu || a_menu == _labelMenu || _ringPages.size() < 2 || !IsOurMenuMode() || !_menuSkills->IsRing || !Ring::Keys().showLabel) {
 			return;
 		}
 		const auto it = std::ranges::find(_ringPages, _menuSkills);

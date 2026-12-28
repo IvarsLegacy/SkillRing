@@ -72,6 +72,7 @@ namespace CustomSkills::Ring
 			std::string list = "Hunterdummy";
 			if (ini.LoadFile("Data/SKSE/Plugins/SkillRing.ini") >= 0) {
 				s.enabled = ini.GetBoolValue("General", "bEnabled", true);
+				g_keys.showLabel = ini.GetBoolValue("General", "bShowPageLabel", true);
 				list = ini.GetValue("General", "sExclude", "Hunterdummy");
 				s.moreName = ini.GetValue("Groups", "sMoreTreesName", "More trees");
 				g_keys.prev = static_cast<std::uint32_t>(ini.GetLongValue("Keys", "iPreviousPage", 0x10));

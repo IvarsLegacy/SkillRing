@@ -29,6 +29,7 @@ namespace CustomSkills::Ring
 		std::uint32_t next = 0x13;      // R (E is "accept" in the skill menu: it zooms into the tree)
 		std::uint32_t padPrev = 0x100;  // LB
 		std::uint32_t padNext = 0x200;  // RB
+		bool showLabel = true;          // the page label "Q < Magic 2/3 > R" at the top ([General] bShowPageLabel)
 	};
 	const PageKeys& Keys();
 

@@ -47,7 +47,7 @@ namespace
 		log->flush_on(level);
 
 		spdlog::set_default_logger(std::move(log));
-		spdlog::set_pattern("%s(%#): [%^%l%$] %v"s);
+		spdlog::set_pattern("[%T.%e] [%=5t] [%L] %v"s);
 	}
 }
 
@@ -55,10 +55,10 @@ namespace
 
 SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
+	// one log, SkillRing.log: the SKSE name is "CustomSkills" (for CSF-based mods), so CommonLib's own log would be CustomSkills.log
 	InitializeLog();
-	logger::info("{} v{}"sv, Plugin::NAME, Plugin::VERSION.string());
-
-	SKSE::Init(a_skse);
+	SKSE::Init(a_skse, false);
+	logger::info("{} v{} (SKSE name {})"sv, Plugin::NAME, SKSE::GetPluginVersion().string(), SKSE::GetPluginName());
 	// detours copy their code into the trampoline, so it needs more room than the
 	// 242 bytes the Custom Skills Framework reserved
 	SKSE::AllocTrampoline(1024);

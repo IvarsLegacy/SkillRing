@@ -2,7 +2,7 @@ set_xmakever('3.0.1')
 includes('../../ETHOS/lib/commonlibsse-ng')
 
 set_project('SkillRing')
-set_version('1.0.0')
+set_version('1.0.1')
 set_license('GPL-3.0')
 
 set_languages('c++23')
@@ -23,7 +23,7 @@ target('SkillRing')
         runtime = 'se'
     end
     add_rules('commonlibsse-ng.plugin', {
-        name        = 'SkillRing',
+        name        = 'CustomSkills',  -- SKSE name: CSF-based mods (e.g. Constellations) only accept the interface from sender "CustomSkills"
         author      = 'LencevioX',
         description = 'Custom skill trees in the vanilla skill menu (replaces Custom Skills Framework, reads its files).',
         runtime     = runtime

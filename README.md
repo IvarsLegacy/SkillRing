@@ -7,6 +7,9 @@ Further pages hold the custom trees. Q and R switch the page.
 SkillRing replaces the Custom Skills Framework and reads its files
 (`SKSE\Plugins\CustomSkills\*.json` and `NetScriptFramework\Plugins\CustomSkill.*.config.txt`),
 so existing custom skill mods work without changes.
+If a mod rebuilds the skill menu with its own `SKILLS.json` (for example Constellations), that menu is page 1
+and the other custom trees follow on the next pages. SkillRing registers with SKSE as `CustomSkills`, so mods
+with their own DLL that ask the Custom Skills Framework for its interface find it. Log: `SkillRing.log`.
 
 - One DLL for Skyrim SE 1.5.97 and AE 1.6.x (Address Library), a separate build for Skyrim 1.7.
 - Settings: `SKSE\Plugins\SkillRing.ini` (keys, page groups, excluded trees), shipped from `data/`.

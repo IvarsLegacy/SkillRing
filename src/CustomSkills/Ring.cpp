@@ -220,26 +220,50 @@ namespace CustomSkills::Ring
 		}
 
 		// a page holds at most the 18 trees of the vanilla skydome; a longer group goes on over several pages
-		const auto fill = [&](const std::string& a_name, auto&& a_take) {
+		// a_rank: position on the page, or -1 = not on this page. Equal ranks keep the file key order.
+		const auto fill = [&](const std::string& a_name, auto&& a_rank) {
+			std::vector<std::pair<std::ptrdiff_t, Tree*>> take;
+			for (auto& t : trees) {
+				if (t.used)
+					continue;
+				const std::ptrdiff_t rank = a_rank(t);
+				if (rank >= 0)
+					take.emplace_back(rank, &t);
+			}
+			std::ranges::stable_sort(take, {}, &std::pair<std::ptrdiff_t, Tree*>::first);
+
 			std::shared_ptr<SkillGroup> page;
 			std::uint32_t part = 1;
-			for (auto& t : trees) {
-				if (t.used || !a_take(t))
-					continue;
+			for (const auto& [rank, t] : take) {
 				if (!page || page->Skills.size() >= 18) {
 					page = NewPage(part == 1 ? a_name : std::format("{} {}", a_name, part));
 					++part;
 					pages.push_back(page);
 				}
-				AddTree(*page, t);
-				t.used = true;
+				AddTree(*page, *t);
+				t->used = true;
 			}
 		};
 
+		// a group page lists its trees in the order of its line in SkillRing.ini
 		for (const auto& g : settings.groups) {
-			fill(g.name, [&](const Tree& t) { return Matches(g.members, { t.id, t.name, t.key }); });
+			fill(g.name, [&](const Tree& t) -> std::ptrdiff_t {
+				for (std::size_t i = 0; i < g.members.size(); ++i) {
+					if (Matches({ g.members[i] }, { t.id, t.name, t.key }))
+						return static_cast<std::ptrdiff_t>(i);
+				}
+				return -1;
+			});
 		}
-		fill(settings.moreName, [](const Tree&) { return true; });
+		fill(settings.moreName, [](const Tree&) -> std::ptrdiff_t { return 0; });
+
+		// two trees sit opposite each other (0 and 180 degrees). The game builds the camera from Point00 and the
+		// camera right point; on one line through the centre that tips the dome on its side (Nexus report 29.12.).
+		// Point02 then stays on its vanilla place (LayoutSkydome restores the unused points) and gives the plane.
+		for (const auto& page : pages) {
+			if (!page->OwnSkydome && page->Skills.size() == 2)
+				page->CameraRightPoint = 2;
+		}
 
 		for (std::size_t p = 0; p < pages.size(); ++p) {
 			const auto& page = pages[p];
@@ -405,6 +429,14 @@ namespace CustomSkills::Ring
 			slot->local = hostNode->local.Invert() * wanted;
 		}
 
+		// vanilla points this page does not use go back to their place in the model: a page before may have moved
+		// them, and a page of two trees takes Point02 as camera right point
+		for (std::uint32_t i = a_count; i < 18; ++i) {
+			if (const auto node = Find(a_root, "Point%02u", i)) {
+				node->local = OriginalOf(node);
+			}
+		}
+
 		// constellation pictures: cImage i belongs to tree i (seen in game: index order puts each picture behind its
 		// tree, an angle match does not). Each picture keeps exactly the place it has relative to its point in
 		// the model: new = point_new * point_old^-1 * picture_old.
@@ -439,7 +471,7 @@ namespace CustomSkills::Ring
 				a_node->world = a_node->parent->world * a_node->local;
 			}
 		};
-		for (std::uint32_t i = 0; i < a_count && i < 18; ++i) {
+		for (std::uint32_t i = 0; i < 18; ++i) {
 			refresh(Find(a_root, "Point%02u", i));
 		}
 		for (auto& extraPoint : g_extraPoints) {

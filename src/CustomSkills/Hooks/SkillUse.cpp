@@ -98,34 +98,47 @@ namespace CustomSkills
 		__declspec(allocate(".jit")) alignas(
 			16) static constinit auto buffer = util::jit_buffer<80>();
 
-		// AE: cmp cl, 11h / ja else  -- menu in rdi
-		//     skill branch: mov rcx, rdi; call; jmp end   (hook+5 .. end = hook+0Dh, else = hook+12h)
-		// SE: cmp eax, 11h / ja else -- menu in rsi, rcx already = rsi
-		//     skill branch: call; jmp end                 (hook+5, end = hook+12h, else = hook+0Ch)
-		// menu: AE r15, SE rbp; end of the vanilla skill-use block: AE hook+23h, SE hook+1Fh
+		// The skill of the workbench is (actor value - 6); 0..17 = a vanilla skill, anything else (also "none",
+		// e.g. the LotD replica workstation) takes the custom branch. Disassembly SE 1.5.97 / AE 1.6.1130:
+		// AE +37Dh: cmp cl, 11h / ja +38Fh(else) / mov rcx, rdi / call skill / jmp end      menu in rdi
+		// SE +1AFh: cmp eax, 11h / ja +1BBh(else) / call skill / jmp +1C1h(end) / +1BBh: call noSkill
+		//           menu in rsi, rcx = rsi already
+		// 1.0.0 used the creation patch here (wrong register, furniture instead of menu, wrong return address):
+		// a workbench without a vanilla skill crashed on SE (Nexus report 29.12., LotD replica station).
 		struct Patch : Xbyak::CodeGenerator
 		{
 			Patch(std::uintptr_t a_hookAddr, std::uintptr_t a_funcAddr)
 				: Xbyak::CodeGenerator(buffer.size(), buffer.data())
 			{
 				Xbyak::Label customSkill;
+				Xbyak::Label noSkill;
 				Xbyak::Label funcLbl;
 
 				const bool ae = REL::Module::IsAE();
-				const auto& menu = ae ? Xbyak::util::r15 : Xbyak::util::rbp;
+				const auto& menu = ae ? Xbyak::util::rdi : Xbyak::util::rsi;
 
-				cmp(eax, 0x11);
-				ja(customSkill);
+				if (ae) {
+					cmp(cl, 0x11);
+				}
+				else {
+					cmp(eax, 0x11);
+				}
+				ja(customSkill, T_SHORT);
 				jmp(ptr[rip]);
 				dq(a_hookAddr + 0x5);
 
 				L(customSkill);
-				mov(rcx, ptr[menu + offsetof(RE::CraftingSubMenus::ConstructibleObjectMenu, furniture)]);
-				movaps(xmm1, xmm0);
+				mov(rcx, menu);
 				call(ptr[rip + funcLbl]);
-
+				test(al, al);
+				jz(noSkill, T_SHORT);
 				jmp(ptr[rip]);
-				dq(a_hookAddr + (ae ? 0x23 : 0x1F));
+				dq(a_hookAddr + (ae ? 0xD : 0x12));  // the vanilla "skill shown" end
+
+				L(noSkill);
+				mov(rcx, menu);  // SE calls the no-skill function next with rcx = menu
+				jmp(ptr[rip]);
+				dq(a_hookAddr + (ae ? 0x12 : 0xC));  // the vanilla else branch
 
 				L(funcLbl);
 				dq(a_funcAddr);
@@ -171,14 +184,19 @@ namespace CustomSkills
 				jmp(ptr[rip]);
 				dq(a_hookAddr + 0x5);
 
+				// AE +83h: menu in r15, ja +1Eh -> else = hook+23h. SE +78h: menu in rbp, ja +1Ah -> else = hook+1Fh
+				// (1.0.0 used the AE values on SE as well: wrong register and a jump into the middle of a call)
+				const bool ae = REL::Module::IsAE();
+				const auto& menu = ae ? Xbyak::util::r15 : Xbyak::util::rbp;
+
 				L(customSkill);
 				mov(rcx,
-					ptr[r15 + offsetof(RE::CraftingSubMenus::ConstructibleObjectMenu, furniture)]);
+					ptr[menu + offsetof(RE::CraftingSubMenus::ConstructibleObjectMenu, furniture)]);
 				movaps(xmm1, xmm0);
 				call(ptr[rip + funcLbl]);
 
 				jmp(ptr[rip]);
-				dq(a_hookAddr + 0x23);
+				dq(a_hookAddr + (ae ? 0x23 : 0x1F));
 
 				L(funcLbl);
 				dq(a_funcAddr);

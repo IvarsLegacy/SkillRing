@@ -185,10 +185,10 @@ namespace CustomSkills::Ring
 					logger::info("Ring: skip {} ({}) - no perk tree"sv, t.name, t.key);
 					continue;
 				}
-				if (!skill->Level) {
-					logger::info("Ring: skip {} ({}) - level global not found (plugin not active?)"sv, t.name, t.key);
-					continue;
-				}
+				// a tree without a level global is a perk-point tree like the werewolf tree (Custom Skills Framework
+				// shows it without a level). 1.0.0/1.0.1 left these out (Nexus report 29.12.: Ascension, Destiny, ...).
+				if (!skill->Level)
+					logger::info("Ring: {} ({}) has no skill level, shown like the werewolf tree"sv, t.name, t.key);
 				trees.push_back(std::move(t));
 			}
 		}
